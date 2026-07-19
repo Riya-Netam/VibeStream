@@ -1,8 +1,11 @@
+console.log("NextAuth route loaded");
+
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { connectDB } from "@/lib/db";
-import User from "@/models/User";
 import bcrypt from "bcryptjs";
+
+import User from "@/models/User";
+import { connectDB } from "@/lib/db";
 
 const handler = NextAuth({
 
@@ -28,30 +31,50 @@ const handler = NextAuth({
                     email: credentials?.email
 
                 });
+                console.log("User:", user);
 
                 if (!user) {
 
-                    throw new Error(
-                        "User not found"
-                    );
+                    return null;
 
                 }
 
-                const passwordMatch =
+                const validPassword =
                     await bcrypt.compare(
-
                         credentials!.password,
                         user.password
-
                     );
+                console.log("Password Match:", validPassword);
 
-                if (!passwordMatch) {
+                if (!validPassword) {
 
-                    throw new Error(
-                        "Wrong password"
-                    );
+                    return null;
 
                 }
+
+                // Automatic theme based on login time (IST)
+
+                const now = new Date();
+
+                const indiaTime = new Date(
+                    now.toLocaleString("en-US", {
+                        timeZone: "Asia/Kolkata",
+                    })
+                );
+
+                const hour = indiaTime.getHours();
+
+                if (hour >= 10 && hour < 12) {
+
+                    user.theme = "light";
+
+                } else {
+
+                    user.theme = "dark";
+
+                }
+
+                await user.save();
 
                 return {
 
@@ -67,15 +90,13 @@ const handler = NextAuth({
 
     ],
 
-    secret: process.env.NEXTAUTH_SECRET,
-
     session: {
         strategy: "jwt"
-    }
+    },
+
+    secret: process.env.NEXTAUTH_SECRET
 
 });
 
-export {
-    handler as GET,
-    handler as POST
-};
+export { handler as GET };
+export { handler as POST };

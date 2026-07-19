@@ -1,157 +1,145 @@
 "use client";
-
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 
 const plans = [
-
-{
-name:"Free",
-price:"₹0",
-downloads:"1/day"
-},
-
-{
-name:"Bronze",
-price:"₹99",
-downloads:"3/day"
-},
-
-{
-name:"Silver",
-price:"₹199",
-downloads:"10/day"
-},
-
-{
-name:"Gold",
-price:"₹499",
-downloads:"Unlimited"
-}
-
+  {
+    name: "Free",
+    price: "₹0",
+    color: "border-gray-500",
+    button: "Current Plan",
+    features: [
+      "1 Download / Day",
+      "Watch Videos",
+      "Watch Party",
+      "Real-time Chat"
+    ]
+  },
+  {
+    name: "Bronze",
+    price: "₹99 / month",
+    color: "border-amber-500",
+    button: "Upgrade",
+    features: [
+      "5 Downloads / Day",
+      "Priority Download",
+      "Watch Party",
+      "Real-time Chat"
+    ]
+  },
+  {
+    name: "Silver",
+    price: "₹199 / month",
+    color: "border-slate-300",
+    button: "Upgrade",
+    features: [
+      "15 Downloads / Day",
+      "Priority Download",
+      "Premium Badge",
+      "Early Features"
+    ]
+  },
+  {
+    name: "Gold",
+    price: "₹399 / month",
+    color: "border-yellow-400",
+    button: "Upgrade",
+    features: [
+      "Unlimited Downloads",
+      "Premium Badge",
+      "Early Access",
+      "Best Streaming Experience"
+    ]
+  }
 ];
 
-export default function SubscriptionPage(){
+export default function SubscriptionPage() {
+  const { data: session } = useSession();
+  const upgradePlan = async (plan: string) => {
 
-const {data:session}=useSession();
+    const res = await fetch("/api/upgrade", {
 
-const upgradePlan=async(plan:string)=>{
+        method: "POST",
 
-const res=await fetch(
-"/api/upgrade",
-{
-method:"POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
 
-headers:{
-"Content-Type":"application/json"
-},
+        body: JSON.stringify({
+            email: session?.user?.email,
+            plan,
+        }),
+    });
 
-body:JSON.stringify({
+    const data = await res.json();
 
-email:session?.user?.email,
-plan
+    alert(data.message);
 
-})
+};
+  return (
+    <div className="min-h-screen bg-black text-white p-10">
 
-}
-);
+      <h1 className="text-5xl font-bold text-center mb-3">
+        VibeStream Premium
+      </h1>
 
-const data=await res.json();
+      <p className="text-center text-gray-400 mb-12">
+        Choose the plan that fits you best.
+      </p>
 
-if(data.success){
+      <div className="grid md:grid-cols-4 gap-8">
 
-alert(
-`Plan upgraded to ${plan}`
-);
+        {plans.map((plan) => (
 
-}
+          <div
+            key={plan.name}
+            className={`bg-zinc-900 rounded-3xl p-8 border-2 ${plan.color} hover:scale-105 transition duration-300 shadow-xl`}
+          >
 
-}
+            <h2 className="text-3xl font-bold mb-3">
+              {plan.name}
+            </h2>
 
-return(
+            <p className="text-2xl text-cyan-400 mb-6">
+              {plan.price}
+            </p>
 
-<div className="
-min-h-screen
-bg-black
-text-white
-p-8
-">
+            <ul className="space-y-3 mb-8">
 
-<h1 className="
-text-4xl
-font-bold
-text-center
-mb-10
-">
-Upgrade Plan
-</h1>
+              {plan.features.map((feature) => (
 
-<div className="
-grid
-grid-cols-1
-md:grid-cols-2
-lg:grid-cols-4
-gap-6
-">
+                <li key={feature}>
+                  ✅ {feature}
+                </li>
 
-{plans.map((plan)=>(
+              ))}
 
-<div
-key={plan.name}
-className="
-bg-gray-900
-p-6
-rounded-2xl
-"
+            </ul>
+
+            <button
+    onClick={() => upgradePlan(plan.name)}
+    className="w-full bg-cyan-500 hover:bg-cyan-600 py-3 rounded-xl font-semibold transition"
 >
-
-<h2 className="
-text-2xl
-font-bold
-mb-3
-">
-{plan.name}
-</h2>
-
-<p className="
-text-cyan-400
-text-3xl
-font-bold
-mb-4
-">
-{plan.price}
-</p>
-
-<p className="mb-6">
-
-Downloads:
-{plan.downloads}
-
-</p>
-
-<button
-onClick={()=>
-upgradePlan(plan.name)
-}
-className="
-w-full
-bg-cyan-500
-py-2
-rounded-lg
-"
->
-
-Upgrade
-
+    {plan.button}
 </button>
 
-</div>
+          </div>
 
-))}
+        ))}
 
-</div>
+      </div>
 
-</div>
+      <div className="text-center mt-12">
 
-)
+        <Link
+          href="/dashboard"
+          className="text-cyan-400 hover:underline"
+        >
+          ← Back to Dashboard
+        </Link>
 
+      </div>
+
+    </div>
+  );
 }

@@ -3,37 +3,46 @@ import User from "@/models/User";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
+    try {
 
-  try {
+        await connectDB();
 
-    await connectDB();
+        const { email, plan } = await req.json();
 
-    const body = await req.json();
+        const validPlans = ["Free", "Bronze", "Silver", "Gold"];
 
-    const { email, plan } = body;
+        if (!validPlans.includes(plan)) {
+            return NextResponse.json({
+                success: false,
+                message: "Invalid plan"
+            });
+        }
 
-    await User.findOneAndUpdate(
-      { email },
-      { plan }
-    );
+        const user = await User.findOne({ email });
 
-    return NextResponse.json({
-      success: true
-    });
+        if (!user) {
+            return NextResponse.json({
+                success: false,
+                message: "User not found"
+            });
+        }
 
-  } catch(error){
+        user.plan = plan;
+        await user.save();
 
-    console.log(error);
+        return NextResponse.json({
+            success: true,
+            message: `${plan} Plan Activated`
+        });
 
-    return NextResponse.json(
-      {
-        success:false
-      },
-      {
-        status:500
-      }
-    );
+    } catch (err) {
 
-  }
+        console.log(err);
 
+        return NextResponse.json({
+            success: false,
+            message: "Server Error"
+        });
+
+    }
 }

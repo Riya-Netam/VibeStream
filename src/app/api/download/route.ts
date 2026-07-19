@@ -2,101 +2,90 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { NextResponse } from "next/server";
 
-export async function POST(req: Request){
+export async function POST(req: Request) {
+    try {
 
-try{
+        await connectDB();
 
-await connectDB();
+        const body = await req.json();
 
-const body=await req.json();
+        const {
+            email,
+            title,
+            videoUrl
+        } = body;
 
-const {email}=body;
+        const user = await User.findOne({
+            email
+        });
 
-const user=await User.findOne({
-email
-});
+        if (!user) {
+            return NextResponse.json({
+                success: false,
+                message: "User not found"
+            });
+        }
 
-if(!user){
+        // Download limits
+        const limits: Record<string, number> = {
+            Free: 1,
+            Bronze: 5,
+            Silver: 15,
+            Gold: Number.MAX_SAFE_INTEGER
+        };
 
-return NextResponse.json(
-{
-message:"User not found"
-},
-{
-status:404
-}
-)
+        const today = new Date();
 
-}
+        const lastDate = user.lastDownloadDate
+            ? new Date(user.lastDownloadDate)
+            : null;
 
-const limits:any={
+        const sameDay =
+            lastDate &&
+            today.toDateString() === lastDate.toDateString();
 
-Free:1,
-Bronze:3,
-Silver:10,
-Gold:999
+        // Reset counter on a new day
+        if (!sameDay) {
+            user.downloadCount = 0;
+        }
 
-};
+        const limit = limits[user.plan] ?? 1;
 
-const today=new Date();
+        if (user.downloadCount >= limit) {
 
-const lastDate=user.lastDownloadDate
-?new Date(user.lastDownloadDate)
-:null;
+            return NextResponse.json({
+                success: false,
+                message: `Daily download limit reached for ${user.plan} plan. Upgrade your plan to continue.`
+            });
 
-const sameDay=
-lastDate &&
-today.toDateString()===
-lastDate.toDateString();
+        }
 
-if(!sameDay){
+        // Increase download count
+        user.downloadCount += 1;
+        user.lastDownloadDate = today;
 
-user.downloadCount=0;
+        // Save download history
+        user.downloads.push({
+            title,
+            videoUrl,
+            downloadDate: today
+        });
 
-}
+        await user.save();
 
-if(
-user.downloadCount>=
-limits[user.plan]
-){
+        return NextResponse.json({
+            success: true,
+            message: `Download successful (${user.downloadCount}/${limit === Number.MAX_SAFE_INTEGER ? "∞" : limit} today)`
+        });
 
-return NextResponse.json(
-{
-success:false,
-message:"Daily limit reached"
-}
-)
+    } catch (error) {
 
-}
+        console.log(error);
 
-user.downloadCount+=1;
+        return NextResponse.json({
+            success: false,
+            message: "Server error"
+        });
 
-user.lastDownloadDate=today;
-
-await user.save();
-
-return NextResponse.json({
-
-success:true,
-remaining:
-limits[user.plan]-
-user.downloadCount
-
-})
-
-}catch(error){
-
-console.log(error);
-
-return NextResponse.json(
-{
-success:false
-},
-{
-status:500
-}
-)
-
-}
-
+    }
 }

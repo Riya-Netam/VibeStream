@@ -20,6 +20,11 @@ const videoSchema = new Schema({
         type: String
     },
 
+    category: {
+        type: String,
+        default: "General"
+    },
+
     premium: {
         type: Boolean,
         default: false
